@@ -1,0 +1,4 @@
+node_modules/
+town-cache.json
+# The first mockup, which has family names in it
+mockup/

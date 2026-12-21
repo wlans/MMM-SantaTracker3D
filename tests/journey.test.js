@@ -1,0 +1,95 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const rows = require("../route.json");
+
+const load = () => import("../src/journey.js");
+const HOUR = 3600000;
+const towns = [
+    { name: "Denver", lat: 39.74, lng: -104.99 },
+    { name: "London", lat: 51.5, lng: -0.12 },
+    { name: "Sydney", lat: -33.87, lng: 151.21 },
+    { name: "Suva", lat: -18.14, lng: 178.44 }
+];
+
+function checkOrder({ stops }) {
+    for (let i = 1; i < stops.length; i++) {
+        assert.ok(stops[i].arrival > stops[i - 1].departure, `${stops[i].city} overlaps ${stops[i - 1].city}`);
+        assert.ok(stops[i].presents >= stops[i - 1].presents);
+    }
+}
+
+test("every town gets a stop of the right length, takeoff and landing never move", async () => {
+    const { planJourney } = await load();
+    const plain = planJourney(rows, { year: 2026 });
+    checkOrder(plain);
+    assert.equal(plain.home, null);
+    for (const town of towns) {
+        const plan = planJourney(rows, { year: 2026, town, visitMinutes: 3 });
+        checkOrder(plan);
+        assert.equal(plan.home.departure - plan.home.arrival, 3 * 60000);
+        assert.equal(plan.takeoff, plain.takeoff);
+        assert.equal(plan.landing, plain.landing);
+        assert.equal(plan.stops.at(-1).presents, plain.stops.at(-1).presents);
+    }
+});
+
+test("arrivalTime is met to the minute for every hour he is flying", async () => {
+    const { planJourney } = await load();
+    let usable = 0;
+    for (const town of towns) {
+        for (let hour = 0; hour < 24; hour++) {
+            const arrivalTime = `${String(hour).padStart(2, "0")}:30`;
+            const plan = planJourney(rows, { year: 2026, town, arrivalTime });
+            if (plan.warning) continue;
+            usable++;
+            checkOrder(plan);
+            const at = new Date(plan.home.arrival);
+            assert.equal(at.getHours(), hour);
+            assert.equal(at.getMinutes(), 30);
+        }
+    }
+    assert.ok(usable >= 4 * 22);
+});
+
+test("a bad arrivalTime is reported and ignored", async () => {
+    const { planJourney } = await load();
+    const normal = planJourney(rows, { year: 2026, town: towns[0] });
+    for (const arrivalTime of ["25:00", "late", "9pm"]) {
+        const plan = planJourney(rows, { year: 2026, town: towns[0], arrivalTime });
+        assert.match(plan.warning, /not usable/);
+        assert.equal(plan.home.arrival, normal.home.arrival);
+    }
+});
+
+test("presents only change while he is stopped", async () => {
+    const { planJourney, santaAt } = await load();
+    const plan = planJourney(rows, { year: 2026, town: towns[0], arrivalTime: "23:00" });
+    let last = santaAt(plan, plan.takeoff);
+    for (let time = plan.takeoff; time <= plan.landing; time += 5000) {
+        const status = santaAt(plan, time);
+        assert.ok(status.presents >= last.presents);
+        if (status.phase === "flying") {
+            assert.equal(status.presents, plan.stops[status.leg].presents);
+            assert.ok(status.kmh > 0 && Number.isFinite(status.kmh));
+        } else {
+            assert.equal(status.kmh, 0);
+        }
+        last = status;
+    }
+    assert.equal(santaAt(plan, plan.takeoff - 1).phase, "waiting");
+    assert.equal(santaAt(plan, plan.landing + HOUR).phase, "landed");
+    assert.equal(santaAt(plan, plan.landing).share, 1);
+});
+
+test("messages follow the visit", async () => {
+    const { planJourney, santaAt, messageAt } = await load();
+    const plan = planJourney(rows, { year: 2026, town: towns[0], arrivalTime: "23:00" });
+    const at = (offset) => messageAt(plan, santaAt(plan, plan.home.arrival + offset), plan.home.arrival + offset, 45);
+    assert.equal(at(-10 * HOUR), "far");
+    assert.equal(at(-5 * HOUR), "evening");
+    assert.equal(at(-1 * HOUR), "soon");
+    assert.equal(at(-0.5 * HOUR), "close");
+    assert.equal(at(1000), "here");
+    assert.equal(at(4 * 60000), "visited");
+    assert.equal(messageAt(plan, santaAt(plan, plan.landing), plan.landing, 45), "landed");
+});

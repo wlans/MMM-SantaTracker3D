@@ -1,0 +1,14 @@
+{
+  "name": "mmm-santatracker3d",
+  "version": "1.0.0",
+  "description": "MagicMirror module that follows Santa around a 3D globe on Christmas Eve",
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --minify --format=iife --global-name=SantaTracker3D --legal-comments=eof --outfile=dist/santa-globe.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}

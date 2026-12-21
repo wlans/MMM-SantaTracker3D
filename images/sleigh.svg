@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 52">
+  <g fill="none" stroke="#ffe9c4" stroke-linecap="round" stroke-linejoin="round">
+    <g id="deer">
+      <path d="M14 25q8-3 16 0" stroke-width="7"/>
+      <path d="M13 24L8 16" stroke-width="4"/><path d="M8 15l-5 2" stroke-width="3.6"/>
+      <path d="M9 13q-1-5-5-7m4 4q3-3 2-7M10 13q4-2 5-7" stroke-width="1.3"/>
+      <path d="M13 27l-7 4-1 5M17 28l-5 7M28 27l5 5 5-1M31 26l7 2" stroke-width="2"/>
+    </g>
+    <use href="#deer" x="36" y="3"/>
+    <path d="M14 24Q52 34 88 31" stroke-width="0.9" stroke="#ffcf85"/>
+  </g>
+  <circle cx="2.6" cy="17.4" r="2.3" fill="#ff3b3b"/>
+  <path d="M86 27q3 8 10 8h17q9 0 11-17-6 0-8 7-10 3-18 1-7-2-12 1z" fill="#d8343b"/>
+  <path d="M82 38q0 5 6 5h34q5 0 6-4M95 35v8M113 35v8" fill="none" stroke="#ffcf85" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M109 25q-2-14 8-13 8 2 5 12z" fill="#b98545"/>
+  <path d="M94 28q0-11 7-11t8 11z" fill="#ef4a50"/>
+  <circle cx="100" cy="14" r="4.2" fill="#f6cda8"/><path d="M96 15q0 7 5 7 4-1 4-6-4 1-9-1z" fill="#fff"/>
+  <path d="M96 12q1-7 6-7 6 1 7 6l-4-2-1 3z" fill="#ef4a50"/><path d="M95.500 12h9" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="109.500" cy="11.500" r="1.700" fill="#fff"/>
+</svg>

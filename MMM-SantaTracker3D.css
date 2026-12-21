@@ -1,0 +1,69 @@
+.santa3d {
+    --santa-bright: #fff;
+    --santa-normal: #b4b4b4;
+    --santa-dim: #7d7d7d;
+    --santa-gold: #ffcf85;
+    --santa-red: #e0444a;
+    --santa-line: #3a3a3a;
+    max-width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 36px;
+    align-items: center;
+    color: var(--santa-normal);
+    font: 300 18px/1.4 Roboto, sans-serif;
+    text-align: left;
+}
+
+.santa3d [hidden] { display: none; }
+.santa3d p, .santa3d ul { margin: 0; padding: 0; }
+
+/* Side by side when there is room, otherwise the text moves below the globe */
+.santa3d .stage { position: relative; flex: 1.2 1 360px; min-width: 0; max-width: 640px; aspect-ratio: 1; }
+.santa3d canvas { width: 100%; height: 100%; display: block; }
+.santa3d .panel { flex: 1 1 390px; min-width: 0; }
+.santa3d-tall .stage, .santa3d-tall .panel { flex: 0 1 100%; }
+
+.santa3d .lead { font-size: 22px; }
+.santa3d .count { color: var(--santa-bright); font-weight: 100; font-size: 76px; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.santa3d .count.words { font-size: 54px; line-height: 1.25; white-space: normal; }
+.santa3d .count span + span { margin-left: 0.16em; }
+.santa3d .count i { font-style: normal; font-size: 0.42em; font-weight: 300; margin-left: 0.06em; color: var(--santa-normal); letter-spacing: 0; }
+
+.santa3d .checklist-title { margin-top: 26px; padding-bottom: 8px; border-bottom: 1px solid var(--santa-line); color: var(--santa-gold); font-weight: 400; }
+.santa3d li { list-style: none; display: grid; grid-template-columns: 30px 1fr auto; align-items: center; padding: 5px 0; font-size: 19px; }
+.santa3d li b { width: 17px; height: 17px; border: 1.5px solid #666; border-radius: 4px; display: block; }
+.santa3d li em { font-style: normal; font-size: 15px; color: var(--santa-dim); padding-left: 12px; white-space: nowrap; }
+.santa3d .done { color: var(--santa-dim); }
+.santa3d .done b { border-color: transparent; }
+.santa3d .done svg { display: block; width: 19px; height: 19px; margin: -3px 0 0 -2px; fill: none; stroke: var(--santa-red); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.santa3d .doing { color: var(--santa-bright); font-weight: 400; }
+.santa3d .doing b { border-color: var(--santa-gold); animation: santa3d-glow 2s ease-in-out infinite; }
+.santa3d .doing em { color: var(--santa-gold); font-weight: 300; }
+@keyframes santa3d-glow { 50% { background: rgba(255, 207, 133, 0.55); } }
+
+.santa3d .near .note { color: var(--santa-gold); font-size: 22px; font-weight: 400; }
+.santa3d .facts { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--santa-line); }
+.santa3d .where { color: var(--santa-bright); font-size: 26px; line-height: 1.25; }
+.santa3d .stat { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; }
+.santa3d .stat i { font-style: normal; display: inline-block; width: 1.75em; }
+.santa3d .stat strong { color: var(--santa-bright); font-weight: 300; font-size: 26px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.santa3d .stat small { font-size: 17px; color: var(--santa-normal); margin-left: 12px; }
+.santa3d .track { height: 3px; margin-top: 8px; background: var(--santa-line); }
+.santa3d .track div { height: 100%; background: var(--santa-gold); transform-origin: left; transform: scaleX(0); }
+
+.santa3d .test { position: absolute; left: 0; right: 0; bottom: -24px; text-align: center; white-space: nowrap; font-size: 15px; font-weight: 400; color: var(--santa-red); }
+
+.santa3d .pin { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity 0.4s; }
+.santa3d .pin::before { content: ""; position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: #fff; }
+.santa3d .pin::after { content: ""; position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; border: 1.5px solid #fff; animation: santa3d-ping 2.6s ease-out infinite; }
+.santa3d .pin span { position: absolute; left: 16px; top: -12px; white-space: nowrap; color: #fff; font-size: 16px; font-weight: 400; text-shadow: 0 0 5px #000, 0 0 5px #000, 0 0 2px #000; }
+.santa3d .village::before { background: var(--santa-red); }
+.santa3d .village::after { border-color: var(--santa-red); }
+@keyframes santa3d-ping { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+
+/* The sleigh itself sits on Santa's position, with the reindeer out in front */
+.santa3d .sleigh { position: absolute; width: 74px; left: -60px; top: -26px; transform-origin: 60px 50%; opacity: 0; transition: opacity 0.4s; filter: drop-shadow(0 0 6px rgba(255, 190, 90, 0.9)); }
+.santa3d .sleigh.east { transform: scaleX(-1); }
