@@ -72,6 +72,8 @@ Module.register("MMM-SantaTracker3D", {
         this.frameRequest = null;
 
         this.testClock = null;
+        this.testBegan = null; // when the test run began, kept by node_helper so a page refresh doesn't restart it
+        if (this.config.testMode) this.sendSocketNotification("GET_TEST_CLOCK", { identifier: this.identifier });
 
         this.loadRoute();
         this.findTown();
@@ -99,6 +101,12 @@ Module.register("MMM-SantaTracker3D", {
     },
 
     socketNotificationReceived: function (notification, payload) {
+        if (notification === "TEST_CLOCK") {
+            if (payload.identifier !== this.identifier || this.testBegan !== null) return;
+            this.testBegan = Date.now() - payload.elapsed;
+            this.refresh();
+            return;
+        }
         if (payload.town !== this.config.town || this.town) return;
         if (notification === "TOWN_FOUND") {
             this.town = { name: payload.town, lat: payload.lat, lng: payload.lon };
@@ -126,7 +134,9 @@ Module.register("MMM-SantaTracker3D", {
 
     now: function () {
         if (!this.testClock) return Date.now();
-        return this.testClock.pretend + (Date.now() - this.testClock.real) * this.testSpeed();
+        // Wraps around, so the journey plays again after it ends
+        const { start, length } = this.testClock;
+        return start + ((Date.now() - this.testBegan) * this.testSpeed()) % length;
     },
 
     testSpeed: function () {
@@ -140,8 +150,8 @@ Module.register("MMM-SantaTracker3D", {
         return Number.isFinite(time) ? time : null;
     },
 
-    /** (Re)start the pretend clock: at the start of Christmas Eve, or about 15 seconds before the moment in testStart */
-    startTestClock: function () {
+    /** Set the pretend clock's range: from the start of Christmas Eve, or about 15 seconds before the moment in testStart, to 15 seconds after landing */
+    setTestClock: function () {
         const { takeoff, landing, home } = this.journey;
         const moments = { takeoff, landing, arrival: home ? home.arrival : takeoff };
         let start = this.testDate();
@@ -154,7 +164,7 @@ Module.register("MMM-SantaTracker3D", {
                 start = new Date(takeoff).setHours(0, 0, 0, 0);
             }
         }
-        this.testClock = { pretend: start, real: Date.now() };
+        this.testClock = { start, length: Math.max(landing, start) + 15000 * this.testSpeed() - start };
     },
 
     // ---- Page ----
@@ -231,6 +241,7 @@ Module.register("MMM-SantaTracker3D", {
     /** Plan the journey and draw the globe, once everything needed has arrived */
     refresh: function () {
         if (!this.domReady || !this.rows) return;
+        if (this.config.testMode && this.testBegan === null) return;
         this.year = new Date(this.testDate() || Date.now()).getUTCFullYear();
         this.journey = SantaTracker3D.planJourney(this.rows, {
             year: this.year,
@@ -238,7 +249,7 @@ Module.register("MMM-SantaTracker3D", {
             arrivalTime: this.config.arrivalTime,
             visitMinutes: this.config.visitMinutes
         });
-        if (this.config.testMode) this.startTestClock();
+        if (this.config.testMode) this.setTestClock();
         this.parts.test.hidden = !this.config.testMode;
         if (this.journey.warning) Log.error(`${this.name}: ${this.journey.warning}`);
 
@@ -284,8 +295,6 @@ Module.register("MMM-SantaTracker3D", {
 
     draw: function (now, elapsed) {
         if (this.config.testMode) {
-            // 15 seconds after the end, play it again
-            if (this.now() > Math.max(this.journey.landing, this.testDate() || 0) + 15000 * this.testSpeed()) this.startTestClock();
             const day = new Date(this.now()).toLocaleDateString("en", { month: "short", day: "numeric" });
             this.setText("test", `Test mode, ${this.testSpeed()}x speed: ${day}, ${this.clockTime(this.now())}`);
         }

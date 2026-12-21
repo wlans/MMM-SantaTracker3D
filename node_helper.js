@@ -1,6 +1,7 @@
 /**
  * Looks up a town's coordinates, so they don't have to be in the config.
  * Each town is looked up once and remembered in town-cache.json.
+ * Also remembers when a test run began, so refreshing the page doesn't restart it.
  */
 const NodeHelper = require("node_helper");
 const fs = require("fs");
@@ -11,9 +12,16 @@ const CACHE_FILE = path.join(__dirname, "town-cache.json");
 module.exports = NodeHelper.create({
     start: function () {
         this.lookups = new Map();
+        this.testRuns = new Map();
     },
 
     socketNotificationReceived: async function (notification, payload) {
+        if (notification === "GET_TEST_CLOCK") {
+            const { identifier } = payload;
+            if (!this.testRuns.has(identifier)) this.testRuns.set(identifier, Date.now());
+            this.sendSocketNotification("TEST_CLOCK", { identifier, elapsed: Date.now() - this.testRuns.get(identifier) });
+            return;
+        }
         if (notification !== "FIND_TOWN") return;
         const { town } = payload;
         // Several screens or instances may ask at the same time: share one lookup

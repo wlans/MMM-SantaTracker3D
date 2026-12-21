@@ -29,7 +29,7 @@ If the emoji show up as empty boxes on a Raspberry Pi, run `sudo apt install fon
 
 ## Testing before the big day
 
-Add `testMode: true`. The mirror pretends it is Christmas Eve, starting at midnight, and fast-forwards through the whole journey. It starts over when it ends. A red line under the globe shows that test mode is on. **Remove it before Christmas Eve.**
+Add `testMode: true`. The mirror pretends it is Christmas Eve, starting at midnight, and fast-forwards through the whole journey. It starts over when it ends or when MagicMirror restarts. Refreshing the page doesn't interrupt it. A red line under the globe shows that test mode is on. **Remove it before Christmas Eve.**
 
 Set how fast it goes with `testSpeed`:
 
