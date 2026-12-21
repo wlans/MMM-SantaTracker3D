@@ -22,17 +22,17 @@ Module.register("MMM-SantaTracker3D", {
         presentsPerCookie: 24,
         presentsPerMilk: 60,
 
-        // Each job is finished this many hours before takeoff
+        // Checked off through the day before takeoff, with the last two in the final hour
         checklist: [
-            { job: "Read 2 billion letters", hours: 24 * 14 },
-            { job: "Check the list twice", hours: 24 * 7 },
-            { job: "{names}: nice list", hours: 24 * 3 },
-            { job: "Untangle the lights", hours: 24 * 2 },
-            { job: "Try on the big pants", hours: 24 },
-            { job: "Check the jet engine", hours: 12 },
-            { job: "Bribe the reindeer with carrots", hours: 6 },
-            { job: "Test Rudolph's nose", hours: 1 },
-            { job: "One last bathroom break", hours: 0.1 }
+            "Read 2 billion letters",
+            "Check the list twice",
+            "{names}: nice list",
+            "Untangle the lights",
+            "Try on the big pants",
+            "Check the jet engine",
+            "Bribe the reindeer with carrots",
+            "Test Rudolph's nose",
+            "One last bathroom break"
         ],
 
         // [small line, big line, note]. {names}, {town} and {hours} are filled in.
@@ -361,22 +361,23 @@ Module.register("MMM-SantaTracker3D", {
         const date = new Date(takeoff).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" });
         this.setText("takeoff", `${date}, ${this.clockTime(takeoff)}`);
 
-        const jobs = [...this.config.checklist].sort((a, b) => b.hours - a.hours);
-        const due = jobs.map((item) => takeoff - item.hours * 3600000);
-        const next = due.findIndex((dueTime) => time < dueTime);
+        const { start, jobs } = SantaTracker3D.planChecklist(this.config.checklist, takeoff);
+        const started = time >= start;
+        const next = jobs.findIndex(({ due }) => time < due);
         const current = next === -1 ? jobs.length : next;
         const left = jobs.length - current;
-        this.setText("checklistTitle", left ? `Santa's checklist, ${left} to go` : "All checked. Cleared for takeoff!");
-        const key = `${this.year}/${current}/${Math.floor(time / 3600000)}`;
+        this.setText("checklistTitle", !started ? `Santa's checklist starts ${this.dueText(start, time)}`
+            : left ? `Santa's checklist, ${left} to go` : "All checked. Cleared for takeoff!");
+        const key = `${this.year}/${started}/${current}/${Math.floor(time / 3600000)}`;
         if (key === this.checklistKey) return;
         this.checklistKey = key;
-        this.parts.checklist.replaceChildren(...jobs.map((item, i) => {
-            const state = i < current ? "done" : i === current ? "doing" : "todo";
+        this.parts.checklist.replaceChildren(...jobs.map(({ job, due }, i) => {
+            const state = i < current ? "done" : started && i === current ? "doing" : "todo";
             const row = document.createElement("li");
             row.className = state;
             row.innerHTML = `<b>${state === "done" ? '<svg viewBox="0 0 20 20"><path d="M3.5 10.5l4.500 4.500L17 4.500"/></svg>' : ""}</b><span></span><em></em>`;
-            row.querySelector("span").textContent = this.fill(item.job);
-            row.querySelector("em").textContent = state === "done" ? "" : state === "doing" ? "Working on it" : this.dueText(due[i], time);
+            row.querySelector("span").textContent = this.fill(job);
+            row.querySelector("em").textContent = state === "done" ? "" : state === "doing" ? "Working on it" : this.dueText(due, time);
             return row;
         }));
     },

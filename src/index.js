@@ -2,7 +2,7 @@ import { createGlobe as createWebglGlobe } from "./globe.js";
 import { createSimpleGlobe } from "./globe-simple.js";
 
 export { toVector } from "./globe-basics.js";
-export { planJourney, santaAt, messageAt } from "./journey.js";
+export { planJourney, planChecklist, santaAt, messageAt } from "./journey.js";
 
 /**
  * Draw the globe with WebGL when there is a graphics chip to use, otherwise

@@ -49,7 +49,7 @@ testSpeed: 120
 | `300` | 5 minutes | 5 minutes |
 | `600` | 10 minutes | 2.5 minutes |
 
-To skip ahead, add `testStart: "takeoff"`, `"arrival"` or `"landing"`.
+To watch the whole checklist, add `testStart` with 7:30 AM on December 23, such as `"2026-12-23T07:30"`. To skip ahead, add `testStart: "takeoff"`, `"arrival"` or `"landing"`.
 
 ## Options
 
@@ -69,7 +69,7 @@ To skip ahead, add `testStart: "takeoff"`, `"arrival"` or `"landing"`.
 | `fps` | `30` | Frames per second. Lower it if the mirror struggles. |
 | `presentsPerCookie` | `24` | Presents delivered for each cookie eaten. |
 | `presentsPerMilk` | `60` | Presents delivered for each glass of milk. |
-| `checklist` | 9 jobs | List of `{ job: "Untangle the lights", hours: 48 }`, where `hours` is how long before takeoff it is finished. |
+| `checklist` | 9 jobs | List of jobs, such as `"Untangle the lights"`. They are checked off between 8 AM and 8 PM on the day before takeoff, so children can watch, and the last two in the hour before takeoff. To finish one at a set time, use `{ job: "Untangle the lights", hours: 48 }`, where `hours` is how long before takeoff. |
 | `messages` | see below | Change any of the messages. |
 | `testMode` | `false` | Pretend it is Christmas Eve and fast-forward through it. |
 | `testSpeed` | `120` | How many times faster than real time test mode runs. |

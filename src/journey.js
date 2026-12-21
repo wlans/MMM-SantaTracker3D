@@ -154,6 +154,37 @@ export function santaAt({ stops, takeoff, landing }, time) {
     };
 }
 
+/**
+ * When each checklist job is finished. Most are checked off between 8 AM and
+ * 8 PM on the day before takeoff (this computer's clock), while children are
+ * awake to see it. The last two are left for the final hour. A job can also say
+ * how many hours before takeoff it is done.
+ * @param {Array<string|object>} checklist - "job" or { job, hours }
+ * @returns {object} start (when the first job begins) and jobs [{ job, due }] in order
+ */
+export function planChecklist(checklist, takeoff) {
+    // The latest 8 AM that leaves a whole day before takeoff
+    const morning = new Date(takeoff);
+    morning.setHours(8, 0, 0, 0);
+    while (takeoff - morning.getTime() < 12 * HOUR) morning.setDate(morning.getDate() - 1);
+    const start = morning.getTime();
+    const evening = Math.min(start + 12 * HOUR, takeoff - 2 * HOUR);
+
+    const items = checklist.map((item) => (typeof item === "string" ? { job: item } : item));
+    const isFixed = (item) => Number.isFinite(item.hours);
+    const spread = items.filter((item) => !isFixed(item));
+    const daytime = Math.max(0, spread.length - 2);
+    const dueAt = (index) => {
+        if (index < daytime) return start + (evening - start) * (index + 1) / daytime;
+        return index === spread.length - 1 ? takeoff - 5 * MINUTE : takeoff - HOUR;
+    };
+    const jobs = items.map((item) => ({
+        job: item.job,
+        due: isFixed(item) ? takeoff - item.hours * HOUR : dueAt(spread.indexOf(item))
+    })).sort((a, b) => a.due - b.due);
+    return { start: spread.length ? start : -Infinity, jobs };
+}
+
 /** Which of the configured messages to show */
 export function messageAt({ home }, status, time, closeMinutes) {
     if (status.phase === "landed") return "landed";
