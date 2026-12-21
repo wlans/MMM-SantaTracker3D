@@ -2,41 +2,19 @@ import * as THREE from "three";
 import { Line2 } from "three/addons/lines/Line2.js";
 import { LineGeometry } from "three/addons/lines/LineGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
-
-const RAD = Math.PI / 180;
-const STEPS = 12; // points per hop
-const TRAIL = 90; // points in the bright part of the trail
-
-export function toVector(lat, lng, radius = 1) {
-    const phi = (90 - lat) * RAD;
-    const theta = (lng + 180) * RAD;
-    return new THREE.Vector3(-radius * Math.sin(phi) * Math.cos(theta), radius * Math.cos(phi), radius * Math.sin(phi) * Math.sin(theta));
-}
-
-function toLatLng(v) {
-    const n = v.clone().normalize();
-    return { lat: Math.asin(n.y) / RAD, lng: Math.atan2(n.z, -n.x) / RAD - 180 };
-}
-
-/** Great-circle hop between two stops, lifted off the ground in the middle */
-function hop(from, to, t) {
-    const a = toVector(from.lat, from.lng);
-    const b = toVector(to.lat, to.lng);
-    const angle = a.angleTo(b);
-    const point = angle < 1e-5 ? a : a.multiplyScalar(Math.sin((1 - t) * angle)).add(b.multiplyScalar(Math.sin(t * angle))).normalize();
-    return point.multiplyScalar(1.008 + Math.sin(Math.PI * t) * Math.min(0.09, angle * 0.12));
-}
+import { createCamera, pathPoints, santaPoints, sunAt, toVector, STEPS, TRAIL } from "./globe-basics.js";
 
 /**
+ * The globe drawn by the graphics chip. Throws when WebGL is missing or only emulated.
  * @param {HTMLCanvasElement} canvas
  * @param {Array<object>} stops - from planJourney
  * @param {object} images - URLs of the day and night textures
  */
 export function createGlobe(canvas, stops, images) {
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, failIfMajorPerformanceCaveat: true });
     renderer.setClearColor(0x000000, 0);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
+    const { camera, view, glide, aim, project } = createCamera();
     const loader = new THREE.TextureLoader();
     const texture = (url) => {
         const map = loader.load(url);
@@ -111,12 +89,7 @@ export function createGlobe(canvas, stops, images) {
     dotGeometry.setAttribute("order", new THREE.Float32BufferAttribute(stops.map((_, i) => i), 1));
     scene.add(new THREE.Points(dotGeometry, dots));
 
-    const path = [];
-    for (let i = 0; i < stops.length - 1; i++) {
-        for (let s = 0; s < STEPS; s++) path.push(...hop(stops[i], stops[i + 1], s / STEPS).toArray());
-    }
-    path.push(...toVector(stops.at(-1).lat, stops.at(-1).lng, 1.008).toArray());
-
+    const path = pathPoints(stops);
     const oldTrail = new Line2(new LineGeometry().setPositions(path), new LineMaterial({ color: 0xc8842e, linewidth: 1.1, transparent: true, opacity: 0.5 }));
     const trailMaterial = new LineMaterial({ vertexColors: true, linewidth: 3 });
     const newTrail = new Line2(new LineGeometry(), trailMaterial);
@@ -157,18 +130,8 @@ export function createGlobe(canvas, stops, images) {
         dots.uniforms.scale.value = ratio;
     }
 
-    const view = { lat: 48, lng: 150 };
-    const santa = new THREE.Vector3();
-
-    /** Screen position of a point, and whether it is on the near side */
-    function project(point) {
-        const facing = point.clone().normalize().dot(camera.position.clone().sub(point).normalize());
-        const p = point.clone().project(camera);
-        return { x: (p.x + 1) / 2 * size, y: (1 - p.y) / 2 * size, visible: facing > 0.03 };
-    }
-
     return {
-        project,
+        project: (point) => project(point, size),
         view,
         dispose() {
             for (const map of [earth.uniforms.day.value, earth.uniforms.night.value]) map.dispose();
@@ -181,29 +144,19 @@ export function createGlobe(canvas, stops, images) {
          */
         render(f) {
             resize();
-            const from = stops[Math.max(0, f.leg)];
-            const to = stops[Math.min(stops.length - 1, Math.max(0, f.leg) + 1)];
-            santa.copy(hop(from, to, f.t));
+            const { santa, ahead } = santaPoints(stops, f.leg, f.t);
             dots.uniforms.reached.value = f.leg;
             setTrail(f.leg < 0 ? 0 : f.leg + f.t, santa);
 
-            // Real sun position, so night falls where it is really night
-            const date = new Date(f.time);
-            const hours = date.getUTCHours() + date.getUTCMinutes() / 60;
-            earth.uniforms.sun.value.copy(toVector(-23.4, (12 - hours) * 15));
+            earth.uniforms.sun.value.copy(sunAt(f.time));
             earth.uniforms.aurora.value = f.aurora;
             earth.uniforms.time.value = f.clock;
 
-            const target = f.target || (() => { const p = toLatLng(santa); return { lat: p.lat * 0.62 + 8, lng: p.lng + 6 }; })();
-            view.lat += (target.lat - view.lat) * f.ease;
-            view.lng += ((((target.lng - view.lng) % 360) + 540) % 360 - 180) * f.ease;
-            camera.position.copy(toVector(view.lat, view.lng, 4.85));
-            camera.lookAt(0, 0, 0);
-            camera.updateMatrixWorld();
+            glide(f.target, santa, f.ease);
+            aim();
             renderer.render(scene, camera);
 
-            const ahead = hop(from, to, Math.min(1, f.t + 0.05));
-            return { santa: project(santa), ahead: project(ahead) };
+            return { santa: project(santa, size), ahead: project(ahead, size) };
         }
     };
 }

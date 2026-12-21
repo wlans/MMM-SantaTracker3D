@@ -27,6 +27,10 @@ Put this folder in `MagicMirror/modules`, then add the module to `config/config.
 
 If the emoji show up as empty boxes on a Raspberry Pi, run `sudo apt install fonts-noto-color-emoji` and restart.
 
+### Smoother globe
+
+MagicMirror's own window has the graphics chip turned off, so the globe is drawn by the processor there. It looks the same but moves less smoothly. To use the graphics chip, start MagicMirror with `ELECTRON_ENABLE_GPU=1`.
+
 ## Testing before the big day
 
 Add `testMode: true`. The mirror pretends it is Christmas Eve, starting at midnight, and fast-forwards through the whole journey. It starts over when it ends or when MagicMirror restarts. Refreshing the page doesn't interrupt it. A red line under the globe shows that test mode is on. **Remove it before Christmas Eve.**
@@ -58,7 +62,8 @@ To skip ahead, add `testStart: "takeoff"`, `"arrival"` or `"landing"`.
 | `visitMinutes` | `3` | How long he stays in your town. |
 | `speedUnits` | `"mph"` | `"mph"`, `"km/h"` or `"both"`. |
 | `closeMinutes` | `45` | How many minutes before the visit the "very close" message appears. |
-| `width` | `960` | Width of the module, in pixels or any CSS size. |
+| `width` | `800` | Width of the whole module in pixels. The text and globe shrink and grow with it. |
+| `globe` | `"auto"` | `"auto"` uses the graphics chip when it can. `"simple"` never does. |
 | `align` | `"center"` | `"left"`, `"center"` or `"right"`: which side of its region the module sits against. |
 | `layout` | `"wide"` | `"wide"` puts the text beside the globe when there is room, `"tall"` always puts it below. |
 | `fps` | `30` | Frames per second. Lower it if the mirror struggles. |

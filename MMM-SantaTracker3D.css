@@ -27,7 +27,7 @@
 /* Side by side when there is room, otherwise the text moves below the globe */
 .santa3d .stage { position: relative; flex: 1.2 1 360px; min-width: 0; max-width: 640px; aspect-ratio: 1; }
 .santa3d canvas { width: 100%; height: 100%; display: block; }
-.santa3d .panel { flex: 1 1 390px; min-width: 0; }
+.santa3d .panel { flex: 1 1 390px; min-width: 0; max-width: 640px; }
 .santa3d-tall .stage, .santa3d-tall .panel { flex: 0 1 100%; }
 
 .santa3d .lead { font-size: 22px; }

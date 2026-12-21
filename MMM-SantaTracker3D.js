@@ -13,7 +13,8 @@ Module.register("MMM-SantaTracker3D", {
         speedUnits: "mph", // "mph", "km/h" or "both"
         closeMinutes: 45, // when the "close" message takes over
 
-        width: 960, // of the whole module: pixels or any CSS size
+        width: 800, // of the whole module in pixels: text and globe shrink and grow with it
+        globe: "auto", // "auto", or "simple" to never use the graphics chip
         align: "center", // "left", "center" or "right"
         layout: "wide", // "wide": text beside the globe, "tall": text below it
         fps: 30,
@@ -176,10 +177,12 @@ Module.register("MMM-SantaTracker3D", {
         const { width, layout, align } = this.config;
         wrapper.className = `santa3d santa3d-${layout === "tall" ? "tall" : "wide"}`;
         if (align === "left" || align === "right") wrapper.classList.add(`santa3d-${align}`);
-        wrapper.style.width = typeof width === "number" ? `${width}px` : width;
+        // Laid out at one size, then scaled as a whole
+        const designWidth = layout === "tall" ? 460 : 960;
+        wrapper.style.width = `${designWidth}px`;
+        wrapper.style.zoom = (parseFloat(width) > 0 ? parseFloat(width) : 800) / designWidth;
         wrapper.innerHTML = `
             <div class="stage">
-                <canvas></canvas>
                 <div class="pin village" data-part="village"><span>Santa's Village</span></div>
                 <div class="pin" data-part="home"><span data-part="homeName"></span></div>
                 <p class="test" data-part="test" hidden></p>
@@ -255,29 +258,23 @@ Module.register("MMM-SantaTracker3D", {
         this.parts.test.hidden = !this.config.testMode;
         if (this.journey.warning) Log.error(`${this.name}: ${this.journey.warning}`);
 
-        const stage = this.wrapper.querySelector(".stage");
-        if (this.globe) {
-            // A canvas can only be used by one renderer, so start again with a new one
-            this.globe.dispose();
-            this.globe = null;
-            stage.querySelector("canvas").replaceWith(document.createElement("canvas"));
-        }
-        try {
-            this.globe = SantaTracker3D.createGlobe(stage.querySelector("canvas"), this.journey.stops, {
-                day: this.file("images/earth-day.jpg"),
-                night: this.file("images/earth-night.jpg")
-            });
-            stage.hidden = false;
-        } catch (error) {
-            Log.error(`${this.name}: the globe needs WebGL, showing the text only.`, error);
-            stage.hidden = true;
-        }
+        if (this.globe) this.globe.dispose();
+        this.globe = this.makeGlobe(this.config.globe);
 
         const village = this.journey.stops[0];
         this.villagePoint = SantaTracker3D.toVector(village.lat, village.lng, 1.006);
         this.homePoint = this.town ? SantaTracker3D.toVector(this.town.lat, this.town.lng, 1.006) : null;
         this.setText("homeName", this.town ? this.town.name : "");
         this.startDrawing();
+    },
+
+    makeGlobe: function (kind) {
+        const globe = SantaTracker3D.createGlobe(this.wrapper.querySelector(".stage"), this.journey.stops, {
+            day: this.file("images/earth-day.jpg"),
+            night: this.file("images/earth-night.jpg")
+        }, kind);
+        Log.info(`${this.name}: drawing the globe ${globe.kind === "webgl" ? "with WebGL" : "without WebGL"}`);
+        return globe;
     },
 
     startDrawing: function () {
@@ -310,7 +307,8 @@ Module.register("MMM-SantaTracker3D", {
         this.parts.preflight.hidden = !waiting;
         this.parts.flight.hidden = waiting;
         if (waiting) this.showPreflight(time); else this.showFlight(time, status);
-        if (!this.globe) return;
+        // The graphics chip can give up while running: carry on without it
+        if (this.globe.lost) this.globe = this.makeGlobe("simple");
 
         const resting = waiting || status.phase === "landed";
         const points = this.globe.render({
