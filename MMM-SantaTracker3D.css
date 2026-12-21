@@ -20,6 +20,10 @@
 .santa3d [hidden] { display: none; }
 .santa3d p, .santa3d ul { margin: 0; padding: 0; }
 
+/* Against one side of the region the module is in */
+.santa3d-left { margin-left: 0; }
+.santa3d-right { margin-right: 0; }
+
 /* Side by side when there is room, otherwise the text moves below the globe */
 .santa3d .stage { position: relative; flex: 1.2 1 360px; min-width: 0; max-width: 640px; aspect-ratio: 1; }
 .santa3d canvas { width: 100%; height: 100%; display: block; }

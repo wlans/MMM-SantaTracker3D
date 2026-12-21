@@ -14,6 +14,7 @@ Module.register("MMM-SantaTracker3D", {
         closeMinutes: 45, // when the "close" message takes over
 
         width: 960, // of the whole module: pixels or any CSS size
+        align: "center", // "left", "center" or "right"
         layout: "wide", // "wide": text beside the globe, "tall": text below it
         fps: 30,
 
@@ -172,8 +173,9 @@ Module.register("MMM-SantaTracker3D", {
     getDom: function () {
         if (this.wrapper) return this.wrapper;
         const wrapper = document.createElement("div");
-        const { width, layout } = this.config;
+        const { width, layout, align } = this.config;
         wrapper.className = `santa3d santa3d-${layout === "tall" ? "tall" : "wide"}`;
+        if (align === "left" || align === "right") wrapper.classList.add(`santa3d-${align}`);
         wrapper.style.width = typeof width === "number" ? `${width}px` : width;
         wrapper.innerHTML = `
             <div class="stage">

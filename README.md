@@ -59,6 +59,7 @@ To skip ahead, add `testStart: "takeoff"`, `"arrival"` or `"landing"`.
 | `speedUnits` | `"mph"` | `"mph"`, `"km/h"` or `"both"`. |
 | `closeMinutes` | `45` | How many minutes before the visit the "very close" message appears. |
 | `width` | `960` | Width of the module, in pixels or any CSS size. |
+| `align` | `"center"` | `"left"`, `"center"` or `"right"`: which side of its region the module sits against. |
 | `layout` | `"wide"` | `"wide"` puts the text beside the globe when there is room, `"tall"` always puts it below. |
 | `fps` | `30` | Frames per second. Lower it if the mirror struggles. |
 | `presentsPerCookie` | `24` | Presents delivered for each cookie eaten. |
