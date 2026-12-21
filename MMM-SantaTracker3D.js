@@ -273,6 +273,7 @@ Module.register("MMM-SantaTracker3D", {
             day: this.file("images/earth-day.jpg"),
             night: this.file("images/earth-night.jpg")
         }, kind);
+        this.wrapper.classList.toggle("santa3d-simple", globe.kind === "simple");
         Log.info(`${this.name}: drawing the globe ${globe.kind === "webgl" ? "with WebGL" : "without WebGL"}`);
         return globe;
     },

@@ -71,3 +71,7 @@
 /* The sleigh itself sits on Santa's position, with the reindeer out in front */
 .santa3d .sleigh { position: absolute; width: 74px; left: -60px; top: -26px; transform-origin: 60px 50%; opacity: 0; transition: opacity 0.4s; filter: drop-shadow(0 0 6px rgba(255, 190, 90, 0.9)); }
 .santa3d .sleigh.east { transform: scaleX(-1); }
+
+/* Without the graphics chip, constant small animations make the whole screen redraw: use fewer steps */
+.santa3d-simple .pin::after { animation-timing-function: steps(12); }
+.santa3d-simple .doing b { animation-timing-function: steps(6); }
