@@ -141,12 +141,16 @@ export function santaAt({ stops, takeoff, landing }, time) {
         const done = (time - stop.arrival) / (stop.departure - stop.arrival);
         return { ...result, phase: "delivering", presents: Math.floor(before + (stop.presents - before) * done) };
     }
+    // Speed up after takeoff, slow down before the next stop. The speed shown is
+    // the slope of the same curve, so it always matches how he moves on the globe.
     const flight = next.arrival - stop.departure;
+    const t = (time - stop.departure) / flight;
+    const average = angleBetween(stop, next) * EARTH_RADIUS_KM / (flight / HOUR);
     return {
         ...result,
         phase: "flying",
-        progress: (time - stop.departure) / flight,
-        kmh: angleBetween(stop, next) * EARTH_RADIUS_KM / (flight / HOUR)
+        progress: t * t * (3 - 2 * t),
+        kmh: average * 6 * t * (1 - t)
     };
 }
 

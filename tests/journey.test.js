@@ -70,7 +70,7 @@ test("presents only change while he is stopped", async () => {
         assert.ok(status.presents >= last.presents);
         if (status.phase === "flying") {
             assert.equal(status.presents, plan.stops[status.leg].presents);
-            assert.ok(status.kmh > 0 && Number.isFinite(status.kmh));
+            assert.ok(status.kmh >= 0 && Number.isFinite(status.kmh));
         } else {
             assert.equal(status.kmh, 0);
         }
@@ -79,6 +79,29 @@ test("presents only change while he is stopped", async () => {
     assert.equal(santaAt(plan, plan.takeoff - 1).phase, "waiting");
     assert.equal(santaAt(plan, plan.landing + HOUR).phase, "landed");
     assert.equal(santaAt(plan, plan.landing).share, 1);
+});
+
+test("he speeds up, slows down, and the speed matches how far he moves", async () => {
+    const { planJourney, santaAt } = await load();
+    const plan = planJourney(rows, { year: 2026, town: towns[0], arrivalTime: "23:00" });
+    for (let i = 0; i < plan.stops.length - 1; i++) {
+        const start = plan.stops[i].departure;
+        const flight = plan.stops[i + 1].arrival - start;
+        const speeds = [0, 0.1, 0.3, 0.5, 0.7, 0.9, 0.999].map((t) => santaAt(plan, start + flight * t).kmh);
+        assert.ok(speeds[0] < speeds[3] * 0.01 && speeds[6] < speeds[3] * 0.01);
+        assert.ok(speeds[1] < speeds[2] && speeds[2] < speeds[3] && speeds[3] > speeds[4] && speeds[4] > speeds[5]);
+
+        // Adding up speed over the flight gives the whole distance, and any part of it matches progress
+        const steps = 1000;
+        let total = 0;
+        let half = 0;
+        for (let s = 0; s < steps; s++) {
+            total += santaAt(plan, start + flight * (s + 0.5) / steps).kmh;
+            if (s === 299) half = total;
+        }
+        assert.ok(Math.abs(half / total - santaAt(plan, start + flight * 0.3).progress) < 0.001);
+        assert.ok(Math.abs(total / steps - speeds[3] / 1.5) < speeds[3] * 0.001);
+    }
 });
 
 test("messages follow the visit", async () => {
