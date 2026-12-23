@@ -22,7 +22,9 @@ Module.register("MMM-SantaTracker3D", {
         presentsPerCookie: 24,
         presentsPerMilk: 60,
 
-        // Checked off through the day before takeoff, with the last two in the final hour
+        // Checked off between these times on the last evening before takeoff, with the last two in the final hour
+        checklistStart: "15:00",
+        checklistEnd: "20:00",
         checklist: [
             "Read 2 billion letters",
             "Check the list twice",
@@ -362,7 +364,7 @@ Module.register("MMM-SantaTracker3D", {
         const date = new Date(takeoff).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" });
         this.setText("takeoff", `${date}, ${this.clockTime(takeoff)}`);
 
-        const { start, jobs } = SantaTracker3D.planChecklist(this.config.checklist, takeoff);
+        const { start, jobs } = SantaTracker3D.planChecklist(this.config.checklist, takeoff, this.config.checklistStart, this.config.checklistEnd);
         const started = time >= start;
         const next = jobs.findIndex(({ due }) => time < due);
         const current = next === -1 ? jobs.length : next;

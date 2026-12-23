@@ -117,20 +117,21 @@ test("messages follow the visit", async () => {
     assert.equal(messageAt(plan, santaAt(plan, plan.landing), plan.landing, 45), "landed");
 });
 
-test("the checklist is checked off in the daytime, then finished just before takeoff", async () => {
+test("the checklist is checked off between the chosen times on the evening before takeoff", async () => {
     const { planChecklist, planJourney } = await load();
     const { takeoff } = planJourney(rows, { year: 2026 });
-    const names = ["a", "b", "c", "d", "e", "f"];
+    const names = ["a", "b", "c", "d", "e", "f", "g"];
     const { start, jobs } = planChecklist(names, takeoff);
-    assert.equal(new Date(start).getHours(), 8);
-    assert.ok(takeoff - start >= 12 * HOUR && takeoff - start < 37 * HOUR);
+    assert.equal(new Date(start).getHours(), 15);
     assert.deepEqual(jobs.map(({ job }) => job), names);
-    for (const { due } of jobs.slice(0, 4)) {
-        const at = new Date(due);
-        assert.ok(at.getHours() + at.getMinutes() / 60 <= 20 && due > start);
-    }
-    for (let i = 1; i < jobs.length; i++) assert.ok(jobs[i].due > jobs[i - 1].due);
-    assert.equal(jobs.at(-1).due, takeoff - 5 * 60000);
+    assert.deepEqual(jobs.slice(0, 5).map(({ due }) => new Date(due).getHours()), [16, 17, 18, 19, 20]);
+    assert.ok(takeoff - jobs[4].due <= 24 * HOUR);
+    assert.equal(jobs[5].due, Math.max(jobs[4].due + 5 * 60000, takeoff - HOUR));
+    assert.equal(jobs[6].due, takeoff - 5 * 60000);
+
+    const custom = planChecklist(names, takeoff, "09:30", "18:00");
+    assert.equal(custom.jobs[4].due - custom.start, 8.5 * HOUR);
+    assert.equal(planChecklist(names, takeoff, "nope", "99:00").start, start);
 
     const mixed = planChecklist(["a", { job: "early", hours: 72 }], takeoff);
     assert.equal(mixed.jobs[0].job, "early");

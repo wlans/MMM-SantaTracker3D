@@ -155,28 +155,36 @@ export function santaAt({ stops, takeoff, landing }, time) {
 }
 
 /**
- * When each checklist job is finished. Most are checked off between 8 AM and
- * 8 PM on the day before takeoff (this computer's clock), while children are
- * awake to see it. The last two are left for the final hour. A job can also say
- * how many hours before takeoff it is done.
+ * When each checklist job is finished: evenly spread between two times of day
+ * (this computer's clock) on the last evening before takeoff, while children
+ * are awake to see it. The last two are left for the final hour before takeoff.
+ * A job can also say how many hours before takeoff it is done.
  * @param {Array<string|object>} checklist - "job" or { job, hours }
+ * @param {string} from - "HH:MM" when the first job begins
+ * @param {string} until - "HH:MM" when the last evening job is done
  * @returns {object} start (when the first job begins) and jobs [{ job, due }] in order
  */
-export function planChecklist(checklist, takeoff) {
-    // The latest 8 AM that leaves a whole day before takeoff
-    const morning = new Date(takeoff);
-    morning.setHours(8, 0, 0, 0);
-    while (takeoff - morning.getTime() < 12 * HOUR) morning.setDate(morning.getDate() - 1);
-    const start = morning.getTime();
-    const evening = Math.min(start + 12 * HOUR, takeoff - 2 * HOUR);
+export function planChecklist(checklist, takeoff, from = "15:00", until = "20:00") {
+    const clock = (text, fallback) => {
+        const match = /^(\d{1,2}):(\d{2})$/.exec(text);
+        return match && match[1] < 24 && match[2] < 60 ? [Number(match[1]), Number(match[2])] : fallback;
+    };
+    const lastBefore = (time, [hour, minute]) => {
+        const date = new Date(time);
+        date.setHours(hour, minute, 0, 0);
+        if (date.getTime() >= time) date.setDate(date.getDate() - 1);
+        return date.getTime();
+    };
+    const end = lastBefore(takeoff, clock(until, [20, 0]));
+    const start = lastBefore(end, clock(from, [15, 0]));
 
     const items = checklist.map((item) => (typeof item === "string" ? { job: item } : item));
     const isFixed = (item) => Number.isFinite(item.hours);
     const spread = items.filter((item) => !isFixed(item));
-    const daytime = Math.max(0, spread.length - 2);
+    const evening = Math.max(0, spread.length - 2);
     const dueAt = (index) => {
-        if (index < daytime) return start + (evening - start) * (index + 1) / daytime;
-        return index === spread.length - 1 ? takeoff - 5 * MINUTE : takeoff - HOUR;
+        if (index < evening) return start + (end - start) * (index + 1) / evening;
+        return index === spread.length - 1 ? takeoff - 5 * MINUTE : Math.max(end + 5 * MINUTE, takeoff - HOUR);
     };
     const jobs = items.map((item) => ({
         job: item.job,
